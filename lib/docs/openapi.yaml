@@ -1,0 +1,349 @@
+openapi: 3.1.0
+info:
+  title: API - Achados e Perdidos UNIT
+  description: >
+    Contrato da API para comunicação futura entre o aplicativo mobile
+    Achados e Perdidos UNIT e o backend do sistema.
+  version: 1.0.0
+
+servers:
+  - url: https://api.unit-achados.com
+    description: Servidor de produção
+  - url: http://localhost:8080
+    description: Servidor local
+
+paths:
+  /api/auth/login:
+    post:
+      summary: Realiza login do usuário
+      description: Autentica o usuário e retorna token de acesso.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Requisição inválida
+        '401':
+          description: Credenciais inválidas
+
+  /api/publicacoes:
+    get:
+      summary: Lista publicações
+      description: Retorna publicações de itens perdidos ou encontrados.
+      parameters:
+        - in: query
+          name: tipo
+          schema:
+            type: string
+            enum: [PERDIDO, ENCONTRADO]
+        - in: query
+          name: categoria
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [ABERTO, EM_ANALISE, DEVOLVIDO, ENCERRADO]
+        - in: query
+          name: busca
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicacaoResumo'
+
+  /api/publicacoes/{id}:
+    get:
+      summary: Busca detalhes de uma publicação
+      description: Retorna os detalhes completos de uma publicação.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Publicação encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicacaoDetalhe'
+        '404':
+          description: Publicação não encontrada
+
+  /api/publicacoes/perdidos:
+    post:
+      summary: Cadastra item perdido
+      description: Cria uma nova publicação de item perdido.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CadastroPublicacaoRequest'
+      responses:
+        '201':
+          description: Publicação criada com sucesso
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Usuário não autenticado
+        '422':
+          description: Erro de validação
+
+  /api/publicacoes/encontrados:
+    post:
+      summary: Cadastra item encontrado
+      description: Cria uma nova publicação de item encontrado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CadastroPublicacaoRequest'
+      responses:
+        '201':
+          description: Publicação criada com sucesso
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Usuário não autenticado
+        '422':
+          description: Erro de validação
+
+  /api/categorias:
+    get:
+      summary: Lista categorias
+      description: Retorna todas as categorias de objetos.
+      responses:
+        '200':
+          description: Categorias retornadas com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+
+  /api/locais:
+    get:
+      summary: Lista locais
+      description: Retorna os locais cadastrados no sistema.
+      responses:
+        '200':
+          description: Locais retornados com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Local'
+
+  /api/usuarios/{id}/publicacoes:
+    get:
+      summary: Lista publicações do usuário
+      description: Retorna o histórico de publicações do usuário.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Histórico retornado com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicacaoResumo'
+        '404':
+          description: Usuário não encontrado
+
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, senha]
+      properties:
+        email:
+          type: string
+          example: joao@unit.br
+        senha:
+          type: string
+          example: 123456
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: jwt-token-aqui
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+          example: u1
+        nome:
+          type: string
+          example: João Lima
+        email:
+          type: string
+          example: joao@unit.br
+        tipo:
+          type: string
+          enum: [ALUNO, PROFESSOR, FUNCIONARIO]
+
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: string
+          example: c1
+        nome:
+          type: string
+          example: Mochila
+
+    Local:
+      type: object
+      properties:
+        id:
+          type: string
+          example: l1
+        nome:
+          type: string
+          example: Bloco A - Sala 12
+        bloco:
+          type: string
+          example: Bloco A
+        descricao:
+          type: string
+          example: Próximo à entrada principal
+
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          example: i1
+        nome:
+          type: string
+          example: Mochila preta
+        descricao:
+          type: string
+          example: Mochila com caderno e estojo
+        dataOcorrencia:
+          type: string
+          format: date
+          example: 2026-05-31
+        imagemUrl:
+          type: string
+          example: https://imagem.com/item.jpg
+
+    PublicacaoResumo:
+      type: object
+      properties:
+        id:
+          type: string
+          example: p1
+        tipo:
+          type: string
+          enum: [PERDIDO, ENCONTRADO]
+        status:
+          type: string
+          enum: [ABERTO, EM_ANALISE, DEVOLVIDO, ENCERRADO]
+        dataRegistro:
+          type: string
+          format: date
+          example: 2026-06-01
+        item:
+          $ref: '#/components/schemas/Item'
+        categoria:
+          $ref: '#/components/schemas/Categoria'
+        local:
+          $ref: '#/components/schemas/Local'
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    PublicacaoDetalhe:
+      type: object
+      properties:
+        id:
+          type: string
+          example: p1
+        tipo:
+          type: string
+          enum: [PERDIDO, ENCONTRADO]
+        status:
+          type: string
+          enum: [ABERTO, EM_ANALISE, DEVOLVIDO, ENCERRADO]
+        dataRegistro:
+          type: string
+          format: date
+          example: 2026-06-01
+        observacoes:
+          type: string
+          example: Perdido no turno da manhã
+        item:
+          $ref: '#/components/schemas/Item'
+        categoria:
+          $ref: '#/components/schemas/Categoria'
+        local:
+          $ref: '#/components/schemas/Local'
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+
+    CadastroPublicacaoRequest:
+      type: object
+      required: [usuarioId, item, categoriaId, localId]
+      properties:
+        usuarioId:
+          type: string
+          example: u1
+        item:
+          type: object
+          properties:
+            nome:
+              type: string
+              example: Chave de carro
+            descricao:
+              type: string
+              example: Chave com chaveiro azul
+            dataOcorrencia:
+              type: string
+              format: date
+              example: 2026-05-31
+            imagemUrl:
+              type: string
+              example: https://imagem.com/chave.jpg
+        categoriaId:
+          type: string
+          example: c2
+        localId:
+          type: string
+          example: l3
+        observacoes:
+          type: string
+          example: Acredito que perdi no estacionamento
